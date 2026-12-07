@@ -73,7 +73,7 @@ GEM
     cuprite (0.20.1)
       capybara (~> 3.0)
       ferrum (~> 0.20.1)
-    dalli (5.4.0)
+    dalli (5.5.0)
       logger
     date (3.6.0)
     diff-lcs (1.6.2)
