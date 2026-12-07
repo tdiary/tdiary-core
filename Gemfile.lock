@@ -219,7 +219,7 @@ GEM
       nkf (>= 0.1, < 1.0)
     redcarpet (3.6.1)
     regexp_parser (2.13.1)
-    rexml (3.4.4)
+    rexml (3.4.5)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
