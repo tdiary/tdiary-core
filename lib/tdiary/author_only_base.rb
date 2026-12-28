@@ -125,7 +125,7 @@ module TDiary
 			if csrf_protection_get_is_okay then
 				return if is_post || given_key == nil
 			else
-				return if keycheck_ok && provenance_ok
+				return if is_post && keycheck_ok && provenance_ok
 			end
 
 			raise Exception.new(<<"EOS")

@@ -46,6 +46,25 @@ describe 'update form posts that are not saved' do
 		body[/name="last_modified" value="(\d+)"/, 1]
 	end
 
+	describe 'with GET' do
+		it 'does not save a diary' do
+			params = { 'year' => '2026', 'month' => '10', 'day' => '7', 'title' => 'title', 'body' => 'kept text', 'append' => '追記' }
+
+			expect { get '/update.rb', params, referer }.to raise_error(Exception, /Request Method is not POST/)
+			expect(diary_of('20261007')).not_to include 'kept text'
+
+			post '/update.rb', params, referer
+			expect(diary_of('20261007')).to include 'kept text'
+		end
+
+		it 'still shows the forms' do
+			['', '?conf=default', '?edit=true;year=2026;month=10;day=7'].each do |query|
+				get "/update.rb#{query}", {}, referer
+				expect(last_response.status).to eq 200
+			end
+		end
+	end
+
 	describe 'with a date that does not exist' do
 		it 'does not move 2/30 to March but shows the text again' do
 			post_diary('2026-2-30', 'old' => '20261007', 'append' => '追記')
