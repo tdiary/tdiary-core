@@ -701,7 +701,7 @@ def comment_mail_send
 	name = comment_mail_mime(@comment.name)[0]
 	body = @comment.body.sub( /[\r\n]+\Z/, '' )
 	mail = @comment.mail
-	mail = @conf.author_mail unless mail =~ %r<[0-9a-zA-Z_.-]+@[\(\)%!0-9a-zA-Z_$@.&+-,'"*-]+>
+	mail = @conf.author_mail unless mail =~ %r<\A[0-9a-zA-Z_.!#$%&'*+/=?^`{|}~-]+@[\(\)%!0-9a-zA-Z_$@.&+-,'"*-]+\z>
 	mail = receivers[0] if mail.empty?
 
 	now = Time::now
