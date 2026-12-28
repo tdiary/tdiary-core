@@ -23,7 +23,7 @@ describe "makerss plugin" do
 		end
 		let(:uri) { "http://example.com/test" }
 		let(:channel) { rdf.elements["channel"] }
-		let(:about) { channel.attributes["about"] }
+		let(:about) { channel.attributes["rdf:about"] }
 		let(:description) { channel.elements["description"] }
 		let(:rights) { channel.elements["dc:rights"] }
 
@@ -33,7 +33,7 @@ describe "makerss plugin" do
 			@conf.author_name = "<著者>"
 		end
 
-		it { expect(rdf.attributes["lang"]).to eq(@conf.html_lang) }
+		it { expect(rdf.attributes["xml:lang"]).to eq(@conf.html_lang) }
 		it { expect(channel.elements["title"].text).to eq(@conf.html_title) }
 		it { expect(channel.elements["link"].text).to eq(uri) }
 		it { expect(channel.elements["dc:creator"].text).to eq(@conf.author_name) }
