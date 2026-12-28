@@ -22,8 +22,7 @@ module TDiary
 						@diary = @diaries[key]
 						break if @diary.visible?
 					end
-					if @diary then
-						@diary.add_referer( @request.referer )
+					if @diary and @diary.add_new_referer( @request.referer ) then
 						dirty = DIRTY_REFERER
 					end
 					dirty
@@ -64,17 +63,9 @@ module TDiary
 			result
 		end
 
-		def oldest_month
-			result = nil
+		def diary_months
 			calendar
-			@years.keys.sort.each do |year|
-				@years[year.to_s].sort.each do |month|
-					result = [year, month]
-					break
-				end
-				break
-			end
-			result
+			@years.flat_map {|year, months| months.map {|month| Time::local( year, month ) } }.sort
 		end
 
 	private
@@ -149,8 +140,7 @@ module TDiary
 					@diaries = diaries
 					dirty = DIRTY_NONE
 					@diary = self[date]
-					if @diary and @request.referer then
-						@diary.add_referer( @request.referer )
+					if @diary and @request.referer and @diary.add_new_referer( @request.referer ) then
 						dirty = DIRTY_REFERER
 					end
 					dirty
@@ -199,7 +189,15 @@ module TDiary
 			@body = @request.param('body')
 			@name = @conf.to_native( @name )
 			@body = @conf.to_native( @body )
+			# single line fields, like the inputs of the form
+			@name = @name.gsub( /[\r\n]+/, ' ' )
+			@mail = @mail.gsub( /[\r\n]+/, ' ' ) if @mail
 			@comment = Comment::new( @name, @mail, @body )
+
+			load_filters
+			if 'POST' == @request.request_method and not @name.strip.empty? then
+				@filters.each {|filter| filter.prepare_comment( @comment ) }
+			end
 
 			dirty = DIRTY_NONE
 			@io.transaction( @date ) do |diaries|
@@ -363,18 +361,12 @@ module TDiary
 				limit = limit_size( @conf.latest_limit ) + 2
 
 				# read next month data until limit
-				y = ym[0].to_i
-				m = ym[1].to_i
-				latest = latest_month
+				base = Time::local( ym[0], ym[1] )
+				months = diary_months
 				diaries_tmp = {}.update( @diaries )
 				diaries_size = count_diaries_after( diaries_tmp )
-				while ( latest and diaries_size < limit )
-					date = if m == 12 then
-						Time::local( y += 1, m = 1 )
-					else
-						Time::local( y, m += 1 )
-					end
-					break if date > Time::local( *latest )
+				months.select {|month| month > base }.each do |date|
+					break unless diaries_size < limit
 					@io.transaction( date ) do |diaries|
 						diaries_tmp.update( diaries )
 						diaries_size = count_diaries_after( diaries_tmp )
@@ -383,17 +375,9 @@ module TDiary
 				end
 
 				# read prev month data until limit
-				y = ym[0].to_i
-				m = ym[1].to_i
-				oldest = oldest_month
 				diaries_size = count_diaries_before( @diaries )
-				while ( oldest and diaries_size < limit )
-					date = if m == 1 then
-						Time::local( y -= 1, m = 12 )
-					else
-						Time::local( y, m -= 1 )
-					end
-					break if date < Time::local( *oldest )
+				months.select {|month| month < base }.reverse_each do |date|
+					break unless diaries_size < limit
 					@io.transaction( date ) do |diaries|
 						@diaries.update( diaries )
 						diaries_size = count_diaries_before( @diaries )

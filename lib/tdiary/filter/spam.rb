@@ -11,6 +11,10 @@ module TDiary
 		class SpamFilter < Filter
 			TLD = %w(com net org edu gov mil int info biz name pro museum aero coop [a-z]{2})
 
+			# limits of the DNSBL lookups for a comment or a referer
+			LOOKUP_HOSTS = 10
+			LOOKUP_SECONDS = 5
+
 			def initialize( *args )
 				super( *args )
 				@filter_mode = true
@@ -30,6 +34,7 @@ module TDiary
 				@bad_ips = []
 
 				@date_limit = nil
+				@black_urls = {}
 			end
 
 			def update_config
@@ -164,7 +169,13 @@ module TDiary
 			end
 
 			def lookup(domain, dnsbl, iplookup = false)
-				Timeout::timeout(1) do
+				rest = @lookup_until - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+				if rest <= 0
+					@lookup_unfinished = true
+					return false
+				end
+
+				Timeout::timeout([rest, 1].min) do
 					domain = IPSocket::getaddress( domain ).split(/\./).reverse.join(".") if iplookup
 					address = Resolv.getaddress( "#{domain}.#{dnsbl}" )
 					debug("lookup:#{domain}.#{dnsbl} address:#{address}: spam host.")
@@ -178,21 +189,55 @@ module TDiary
 				return false
 			end
 
+			# returns nil when no host is listed so far but some are not looked up
 			def black_url?( body )
-				body.scan( %r|https?://([^/:\s]+)| ) do |s|
-					if @spamlookup_safe_domain_list.include?( s[0] )
-						debug("#{s[0]} is safe host.", DEBUG_FULL)
-						next
-					end
-					return true if name_base_black_domain?( s[0] ) || ip_base_black_domain?( s[0] )
+				return @black_urls[body] if @black_urls.key?( body )
+
+				hosts = body.scan( %r|https?://([^/:\s]+)| ).flatten.uniq.reject do |host|
+					safe = @spamlookup_safe_domain_list.include?( host )
+					debug("#{host} is safe host.", DEBUG_FULL) if safe
+					safe
 				end
-				return false
+				@lookup_until = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LOOKUP_SECONDS
+				@lookup_unfinished = false
+				listed = hosts.each_with_index.any? do |host, index|
+					@lookup_until = 0 if index == LOOKUP_HOSTS
+					name_base_black_domain?( host ) || ip_base_black_domain?( host )
+				end
+				@black_urls[body] = @lookup_unfinished && !listed ? nil : listed
+			end
+
+			def comment_uris( comment )
+				URI.extract( comment.body, %w(http https ftp mailto) )
+			end
+
+			def too_many_uris?( uris )
+				@max_uris && @max_uris >= 0 && uris.size > @max_uris
+			end
+
+			# keeps the result of the lookups for comment_filter
+			def prepare_comment( comment )
+				update_config
+				black_url?( comment.body ) unless too_many_uris?( comment_uris( comment ) )
 			end
 
 			def comment_filter( diary, comment )
 				update_config
 
-				return false if black_url?( comment.body )
+				uris = comment_uris( comment )
+				if too_many_uris?( uris )
+					debug( "too many URIs" )
+					comment.show = false
+					return @filter_mode
+				end
+
+				black = black_url?( comment.body )
+				return false if black
+				if black.nil?
+					debug( "too many hosts to look up" )
+					comment.show = false
+					return @filter_mode
+				end
 
 				if %r{/\.\/} =~ ENV['REQUEST_URI']
 					debug( "REQUEST_URI contains %r{/\./}: #{ENV['REQUEST_URI']}" )
@@ -234,14 +279,7 @@ module TDiary
 					return @filter_mode
 				end
 
-				uris = URI.extract( comment.body, %w(http https ftp mailto) )
 				unless uris.empty?
-					if @max_uris && @max_uris >= 0 && uris.size > @max_uris
-						debug( "too many URIs" )
-						comment.show = false
-						return @filter_mode
-					end
-
 					if @max_rate && @max_rate > 0 &&
 							uris.join('').size * 100 / comment.body.gsub(/\s+/, '').size > @max_rate
 						debug( "too many URI-chars" )

@@ -41,7 +41,8 @@ module TDiary
 								body,
 								Time::at( headers['Last-Modified'].to_i ) )
 							comment.show = false if headers['Visible'] == 'false'
-							diaries[headers['Date']].add_comment( comment ) if headers['Date']
+							diary = diaries[headers['Date']]
+							diary.add_comment( comment ) if diary
 						end
 					end
 				rescue Errno::ENOENT
@@ -58,12 +59,12 @@ module TDiary
 					diaries.each do |date,diary|
 						diary.each_comment( diary.count_comments( true ) ) do |com|
 							fhc.puts( "Date: #{date}" )
-							fhc.puts( "Name: #{com.name}" )
-							fhc.puts( "Mail: #{com.mail}" )
+							fhc.puts( "Name: #{com.name.to_s.gsub( /[\r\n]+/, ' ' )}" )
+							fhc.puts( "Mail: #{com.mail.to_s.gsub( /[\r\n]+/, ' ' )}" )
 							fhc.puts( "Last-Modified: #{com.date.to_i}" )
 							fhc.puts( "Visible: #{com.visible? ? 'true' : 'false'}" )
 							fhc.puts
-							fhc.puts( com.body.gsub( /\r/, '' ).sub( /\n+\Z/, '' ).gsub( /\n\./, "\n.." ) )
+							fhc.puts( com.body.gsub( /\r/, '' ).chomp( '' ).gsub( /^\./, '..' ) )
 							fhc.puts( '.' )
 						end
 					end
@@ -190,21 +191,19 @@ module TDiary
 					store( fh, diaries ) if ((dirty | force_save) & TDiaryBase::DIRTY_DIARY) != 0
 					store_comment( cfile, diaries ) if ((dirty | force_save) & TDiaryBase::DIRTY_COMMENT) != 0
 					store_referer( rfile, diaries ) if ((dirty | force_save) & TDiaryBase::DIRTY_REFERER) != 0
-					if dirty != TDiaryBase::DIRTY_NONE or not cache then
+					if not diaries.empty? and (dirty != TDiaryBase::DIRTY_NONE or not cache) then
 						store_parser_cache(date, diaries, 'default')
 					end
 
 					if diaries.empty?
+						# before unlocking, or it could drop what the next writer stores
+						store_parser_cache(date, nil, nil)
 						begin
 							if fh then
 								fh.close
 								fh = nil
 							end
 							File::delete( @dfile )
-						rescue Errno::ENOENT
-						end
-						begin
-							store_parser_cache(date, nil, nil)
 						rescue Errno::ENOENT
 						end
 					end
@@ -221,7 +220,7 @@ module TDiary
 			def calendar
 				calendar = {}
 				Dir["#{@data_path}????/??????.td2"].sort.each do |file|
-					if file =~ /(\d{4})(\d{2})\.td2$/
+					if file =~ /(\d{4})(\d{2})\.td2$/ and not File.zero?( file )
 						calendar[$1] = [] unless calendar[$1]
 						calendar[$1] << $2
 					end

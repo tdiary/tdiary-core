@@ -15,6 +15,10 @@ describe "core extension library" do
 		context 'メールアドレスのようなものを含む場合' do
 			it { expect("shibata.hiroshi@gmail.com".make_link).to eq "<a href=\"mailto:shibata.hiroshi@gmail.com\">shibata.hiroshi@gmail.com</a>" }
 		end
+
+		context '複数のリンクを含む場合' do
+			it { expect("(me@example.com) http://a.example/x foo.bar@example.org a@b".make_link).to eq "(<a href=\"mailto:me@example.com)\">me@example.com)</a> <a href=\"http://a.example/x\">http://a.example/x</a> <a href=\"mailto:foo.bar@example.org\">foo.bar@example.org</a> a@b" }
+		end
 	end
 
 	describe "String#emojify!" do

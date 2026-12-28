@@ -42,8 +42,6 @@ module TDiary
 						ver = cache.root?('version') ? cache['version'] : nil
 						if ver == TDIARY_VERSION and cache.root?(key)
 							obj = cache[key]
-						else
-							clear_cache
 						end
 						cache.abort
 					rescue PStore::Error
@@ -57,11 +55,14 @@ module TDiary
 
 		def store_parser_cache(date, obj, key = nil)
 			return nil if @tdiary.ignore_parser_cache
+			return clear_parser_cache(date) unless obj
 
 			file = date.strftime("#{cache_path}/%Y%m.parser")
 			begin
 				PStore::new(file).transaction do |cache|
 					begin
+						ver = cache.root?('version') ? cache['version'] : nil
+						clear_cache unless ver == TDIARY_VERSION and cache.root?(key)
 						cache[key] = obj
 						cache['version'] = TDIARY_VERSION
 					rescue PStore::Error

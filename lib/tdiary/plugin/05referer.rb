@@ -211,16 +211,14 @@ def referer_save_current( diary, referer )
 		return if /#{volatile}/i =~ ref
 	end
 
-	diary.add_referer( referer )
+	return unless diary.add_new_referer( referer )
 	referer_save( referer_file_name( diary ), diary ) do |fh|
 		referer_write_from_diary( fh, diary )
 	end
 end
 
 def referer_save_volatile( diary, referer )
-	# to prevend the increase in file size
-	return if diary.count_referers > 10000
-	diary.add_referer( referer ) if referer
+	return if referer and not diary.add_new_referer( referer )
 	referer_save( referer_volatile_file_name, diary ) do |fh|
 		diary.each_date do |date|
 			referer_write_from_diary( fh, diary )

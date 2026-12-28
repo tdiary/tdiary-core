@@ -23,6 +23,10 @@ module TDiary
 				end
 			end
 
+			# called before the transaction of the diary
+			def prepare_comment( comment )
+			end
+
 			def comment_filter( diary, comment )
 				true
 			end
