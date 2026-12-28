@@ -195,7 +195,9 @@ module TDiary
 			@comment = Comment::new( @name, @mail, @body )
 
 			load_filters
-			@filters.each {|filter| filter.prepare_comment( @comment ) }
+			if 'POST' == @request.request_method and not @name.strip.empty? then
+				@filters.each {|filter| filter.prepare_comment( @comment ) }
+			end
 
 			dirty = DIRTY_NONE
 			@io.transaction( @date ) do |diaries|
