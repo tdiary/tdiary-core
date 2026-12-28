@@ -190,7 +190,7 @@ module TDiary
 					store( fh, diaries ) if ((dirty | force_save) & TDiaryBase::DIRTY_DIARY) != 0
 					store_comment( cfile, diaries ) if ((dirty | force_save) & TDiaryBase::DIRTY_COMMENT) != 0
 					store_referer( rfile, diaries ) if ((dirty | force_save) & TDiaryBase::DIRTY_REFERER) != 0
-					if dirty != TDiaryBase::DIRTY_NONE or not cache then
+					if not diaries.empty? and (dirty != TDiaryBase::DIRTY_NONE or not cache) then
 						store_parser_cache(date, diaries, 'default')
 					end
 

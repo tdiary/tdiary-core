@@ -42,8 +42,6 @@ module TDiary
 						ver = cache.root?('version') ? cache['version'] : nil
 						if ver == TDIARY_VERSION and cache.root?(key)
 							obj = cache[key]
-						else
-							clear_cache
 						end
 						cache.abort
 					rescue PStore::Error
@@ -63,6 +61,8 @@ module TDiary
 			begin
 				PStore::new(file).transaction do |cache|
 					begin
+						ver = cache.root?('version') ? cache['version'] : nil
+						clear_cache unless ver == TDIARY_VERSION and cache.root?(key)
 						cache[key] = obj
 						cache['version'] = TDIARY_VERSION
 					rescue PStore::Error

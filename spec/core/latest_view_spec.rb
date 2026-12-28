@@ -76,6 +76,25 @@ describe 'latest view with a date' do
 		expect(Dir.exist?(File.join(work_data_dir, '2027'))).to be false
 	end
 
+	it 'keeps the rendered caches when a month without diaries is read' do
+		get '/'
+		rendered = Dir[File.join(work_data_dir, 'cache', '*.rb')].sort
+		expect(rendered).not_to be_empty
+
+		2.times { get '/?date=202701' }
+		expect(Dir[File.join(work_data_dir, 'cache', '*.rb')]).to include(*rendered)
+	end
+
+	it 'removes the rendered caches when a parser cache is made again' do
+		get '/'
+		rendered = File.join(work_data_dir, 'cache', 'stale.rb')
+		FileUtils.touch rendered
+		FileUtils.rm File.join(work_data_dir, 'cache', '202610.parser')
+
+		get '/?date=20261007'
+		expect(File.exist?(rendered)).to be false
+	end
+
 	it 'ignores an empty diary file' do
 		FileUtils.mkdir_p File.join(work_data_dir, '2027')
 		FileUtils.touch File.join(work_data_dir, '2027', '202701.td2')
