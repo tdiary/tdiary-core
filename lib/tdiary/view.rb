@@ -22,8 +22,7 @@ module TDiary
 						@diary = @diaries[key]
 						break if @diary.visible?
 					end
-					if @diary then
-						@diary.add_referer( @request.referer )
+					if @diary and @diary.add_new_referer( @request.referer ) then
 						dirty = DIRTY_REFERER
 					end
 					dirty
@@ -141,8 +140,7 @@ module TDiary
 					@diaries = diaries
 					dirty = DIRTY_NONE
 					@diary = self[date]
-					if @diary and @request.referer then
-						@diary.add_referer( @request.referer )
+					if @diary and @request.referer and @diary.add_new_referer( @request.referer ) then
 						dirty = DIRTY_REFERER
 					end
 					dirty
