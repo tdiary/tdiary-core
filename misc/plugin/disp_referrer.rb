@@ -659,7 +659,7 @@ class DispRef2URL
 									throw :done if original_uri == urlbase	# denial of service?
 									self.replace_with( DispRef2URL.new( original_uri.to_s ).parse( setup ) )
 									return self
-								rescue URI::InvalidURIError
+								rescue URI::Error, ArgumentError
 									throw :done
 								end
 							end

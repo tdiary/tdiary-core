@@ -67,6 +67,19 @@ class TestSearchEngines < Test::Unit::TestCase
 		end
 	end
 
+	def test_unusual_recursive_urls
+		[
+			'http://64.233.161.1/x?prev=%25zz',
+			'http://64.233.161.1/x?prev=%zz',
+			'http://64.233.161.1/x?prev=mailto%3Ax',
+			'http://64.233.161.1/x?prev=http%3A%2F%2F%5B',
+			'http://www.google/search?prev=ftp%3A%2F%2Fh%2Fp%3Btype%3Dz',
+			'http://64.233.161.1/x?prev=%2Fx%3Fprev%3D%252Fx',
+		].each do |url|
+			assert_equal(url, DispRef2URL.new(url).parse(@dr2_setup).url)
+		end
+	end
+
 	def test_cached_urls
 		[
 			['http://72.14.235.104/search?q=cache:gj71ka2AWYgJ:zunda.freeshell.org/d/20071019.html+rsync+error+error+in+file+IO&hl=ja&ct=clnk&cd=2&gl=jp', 'rsync error error in file IO', 'Google検索(zunda.freeshell.org/d/20071019.htmlのキャッシュ)'],
