@@ -196,6 +196,9 @@ module TDiary
 			@mail = @mail.gsub( /[\r\n]+/, ' ' ) if @mail
 			@comment = Comment::new( @name, @mail, @body )
 
+			load_filters
+			@filters.each {|filter| filter.prepare_comment( @comment ) }
+
 			dirty = DIRTY_NONE
 			@io.transaction( @date ) do |diaries|
 				@diaries = diaries
