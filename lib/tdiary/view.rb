@@ -185,6 +185,11 @@ module TDiary
 			super
 		end
 
+		def eval_rhtml( prefix = '' )
+			raise NotFound unless @diary
+			super
+		end
+
 	protected
 
 		def load( date )
@@ -200,7 +205,7 @@ module TDiary
 			@io.transaction( @date ) do |diaries|
 				@diaries = diaries
 				@diary = self[@date]
-				if @diary and comment_filter( @diary, @comment ) then
+				if @diary and @diary.visible? and comment_filter( @diary, @comment ) then
 					@diary.add_comment( @comment )
 					dirty = DIRTY_COMMENT
 					script_name = @request.script_name
