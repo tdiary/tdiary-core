@@ -170,7 +170,10 @@ module TDiary
 
 			def lookup(domain, dnsbl, iplookup = false)
 				rest = @lookup_until - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-				return false if rest <= 0
+				if rest <= 0
+					@lookup_unfinished = true
+					return false
+				end
 
 				Timeout::timeout([rest, 1].min) do
 					domain = IPSocket::getaddress( domain ).split(/\./).reverse.join(".") if iplookup
@@ -186,6 +189,7 @@ module TDiary
 				return false
 			end
 
+			# returns nil when no host is listed so far but some are not looked up
 			def black_url?( body )
 				return @black_urls[body] if @black_urls.key?( body )
 
@@ -195,9 +199,12 @@ module TDiary
 					safe
 				end
 				@lookup_until = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LOOKUP_SECONDS
-				@black_urls[body] = hosts.first( LOOKUP_HOSTS ).any? do |host|
+				@lookup_unfinished = false
+				listed = hosts.each_with_index.any? do |host, index|
+					@lookup_until = 0 if index == LOOKUP_HOSTS
 					name_base_black_domain?( host ) || ip_base_black_domain?( host )
 				end
+				@black_urls[body] = @lookup_unfinished && !listed ? nil : listed
 			end
 
 			def comment_uris( comment )
@@ -224,7 +231,13 @@ module TDiary
 					return @filter_mode
 				end
 
-				return false if black_url?( comment.body )
+				black = black_url?( comment.body )
+				return false if black
+				if black.nil?
+					debug( "too many hosts to look up" )
+					comment.show = false
+					return @filter_mode
+				end
 
 				if %r{/\.\/} =~ ENV['REQUEST_URI']
 					debug( "REQUEST_URI contains %r{/\./}: #{ENV['REQUEST_URI']}" )

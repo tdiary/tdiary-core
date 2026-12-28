@@ -70,7 +70,21 @@ describe 'DNSBL lookups of the spam filter' do
 		post_comment('20260105', 'body' => urls((1..11).map {|i| "h#{i}.example" }))
 
 		expect(lookups.map {|name| name[/\Ah\d+/] }.uniq.size).to eq 10
-		expect(File.read(comment_file)).to include 'h11.example'
+		expect(File.read(comment_file)).to include 'h11.example', 'Visible: false'
+	end
+
+	it 'shows a comment with hosts up to the limit' do
+		post_comment('20260105', 'body' => urls((1..10).map {|i| "h#{i}.example" }))
+
+		expect(File.read(comment_file)).to include 'h10.example', 'Visible: true'
+	end
+
+	it 'shows a comment with many hosts when no DNSBL is set' do
+		set_option("@options['spamlookup.domain.list'] = @options['spamlookup.ip.list'] = ''")
+		post_comment('20260105', 'body' => urls((1..11).map {|i| "h#{i}.example" }))
+
+		expect(lookups).to be_empty
+		expect(File.read(comment_file)).to include 'h11.example', 'Visible: true'
 	end
 
 	it 'does not save a comment with a listed host' do
