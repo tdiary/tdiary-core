@@ -29,11 +29,6 @@ dom.window.eval(jquerySource);
 global.$ = dom.window.$;
 global.jQuery = dom.window.jQuery;
 
-// Load jasmine-jquery
-const jasmineJqueryPath = path.join(__dirname, '../../../node_modules/jasmine-jquery/lib/jasmine-jquery.js');
-const jasmineJquerySource = fs.readFileSync(jasmineJqueryPath, 'utf8');
-dom.window.eval(jasmineJquerySource);
-
 // Set up loadFixtures function
 global.loadFixtures = function(...fixtures) {
   fixtures.forEach(fixture => {
