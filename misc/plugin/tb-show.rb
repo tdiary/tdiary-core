@@ -101,6 +101,10 @@ def referer_of_today_short( diary, limit )
 	r
 end
 
+def trackback_link( url, label )
+	%r|\Ahttps?://|i =~ url ? %Q|<a href="#{h url}">#{h label}</a>| : h( label )
+end
+
 def trackbacks_of_today_short( diary, limit = @conf['trackback_limit'] || 3 )
 	is_blog_style = !@plugin_files.grep(/blog_style.rb\z/).empty?
 	return unless is_blog_style || !diary.nil? &&
@@ -128,7 +132,7 @@ def trackbacks_of_today_short( diary, limit = @conf['trackback_limit'] || 3 )
 
 		r << %Q!\t\t\t<p>\n!
 		r << %Q!\t\t\t\t<a href="#{h @index}#{today}##{fragment % i}">#{@conf['trackback_anchor']}</a>\n!
-		r << %Q!\t\t\t\t<span class="commentator blog"><a href="#{h url}">#{h a}</a></span>\n!
+		r << %Q!\t\t\t\t<span class="commentator blog">#{trackback_link( url, a )}</span>\n!
 		r << %Q!\t\t\t\t#{h @conf.shorten( excerpt, @conf.comment_length )} \n! if excerpt
 		r << %Q!\t\t\t</p>\n!
 	end
@@ -166,7 +170,7 @@ def trackbacks_of_today_long( diary, limit = -1 )
 		if bot? then
 			r << %Q!\t\t\t\t<span class="commentator trackbackblog">#{h a}</span>\n!
 		else
-			r << %Q!\t\t\t\t<span class="commentator trackbackblog"><a href="#{h url}">#{h a}</a></span>\n!
+			r << %Q!\t\t\t\t<span class="commentator trackbackblog">#{trackback_link( url, a )}</span>\n!
 		end
 		r << %Q!\t\t\t\t<span class="commenttime trackbacktime">#{comment_date( t.date )}</span>\n!
 		r << %Q!\t\t\t</div>\n!

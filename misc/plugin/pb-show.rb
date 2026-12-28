@@ -61,6 +61,10 @@ def referer_of_today_short( diary, limit )
 	r
 end
 
+def pingback_link( uri )
+	%r|\Ahttps?://|i =~ uri ? %Q|<a href="#{ h( uri ) }">#{ h( uri ) }</a>| : h( uri )
+end
+
 def pingbacks_of_today_short( diary, limit = @conf['pingback_limit'] || 3 )
 	# for BlogKit only
 	return if @plugin_files.grep(/blog_style.rb\z/).empty?
@@ -84,7 +88,7 @@ def pingbacks_of_today_short( diary, limit = @conf['pingback_limit'] || 3 )
 		sourceURI, targetURI = t.body.split( /\n/,2 )
 		r << %Q!\t\t\t<p>\n!
 		r << %Q!\t\t\t\t<a href="#{ h( @index ) }#{ today }##{ fragment % i }">#{ h( @conf['pingback_anchor'] ) }</a>\n!
-		r << %Q!\t\t\t\t<span class="commentator blog"><a href="#{ h( sourceURI ) }">#{h( sourceURI )}</a> to <a href="#{ h( targetURI ) }">#{h( targetURI )}</a></span>\n!
+		r << %Q!\t\t\t\t<span class="commentator blog">#{ pingback_link( sourceURI ) } to #{ pingback_link( targetURI ) }</span>\n!
 		r << %Q!\t\t\t</p>\n!
 	end
 	r << %Q!\t\t</div>\n!
@@ -113,9 +117,9 @@ def pingbacks_of_today_long( diary, limit = 100 )
 		r << %Q!\t\t\t<div class="commentator pingback">\n!
 		r << %Q!\t\t\t\t<a name="#{ f }" href="#{ h( @index ) }#{ today }##{ f }">#{ @conf['pingback_anchor'] }</a>\n!
 		if bot? then
-			r << %Q!\t\t\t\t<span class="commentator pingbackblog">#{ h( sourceURI + " to " + targetURI )}</span>\n!
+			r << %Q!\t\t\t\t<span class="commentator pingbackblog">#{ h( "#{sourceURI} to #{targetURI}" )}</span>\n!
 		else
-			r << %Q!\t\t\t\t<span class="commentator pingbackblog"><a href="#{ h( sourceURI ) }">#{h( sourceURI )}</a> to <a href="#{ h( targetURI ) }">#{h targetURI}</a></span>\n!
+			r << %Q!\t\t\t\t<span class="commentator pingbackblog">#{ pingback_link( sourceURI ) } to #{ pingback_link( targetURI ) }</span>\n!
 		end
 		r << %Q!\t\t\t\t<span class="commenttime pingbacktime">#{ comment_date( t.date ) }</span>\n!
 		r << %Q!\t\t\t</div>\n!
