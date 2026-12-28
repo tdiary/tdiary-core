@@ -26,6 +26,23 @@ unless @date
 end
 
 #
+# the URL of this site in the last update by the author, for the files and
+# mails made on a comment
+#
+if @conf['base_url'].to_s.empty?
+	if @mode == 'comment'
+		transaction( 'base_url' ) do |db|
+			saved = db.get( 'base_url' )
+			@conf['base_url'] = saved if saved
+		end
+	elsif /\A(append|replace|showcomment)\z/ =~ @mode
+		add_update_proc do
+			transaction( 'base_url' ) {|db| db.set( 'base_url', base_url ) }
+		end
+	end
+end
+
+#
 # make navigation buttons
 #
 def navi
@@ -707,7 +724,7 @@ def comment_mail_send
 	text = [[
 		body,
 		"-- ",
-		"#{@conf.index =~ %r|^https?://|i ? '': @conf.base_url}#{@conf.index.sub(%r|^\./|, '')}#{anchor(@date.strftime('%Y%m%d') + ('#c%02d' % serial))}",
+		"#{@conf.index =~ %r|^https?://|i ? '': base_url}#{@conf.index.sub(%r|^\./|, '')}#{anchor(@date.strftime('%Y%m%d') + ('#c%02d' % serial))}",
 		"IP: #{@cgi.remote_addr}",
 		"Status: #{@comment.visible? ? 'shown' : 'hidden'}"
 	].join("\r\n")].pack('m')
