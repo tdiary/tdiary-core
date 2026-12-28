@@ -624,7 +624,7 @@ add_footer_proc do
 		r = ''
 		r << <<-JS
 			<script><!--
-			document.getElementById('comment-form-section').innerHTML = '#{comment_form_text.gsub( /[\r\n]/, '' ).gsub( /<\//, '<\\/' )}';
+			document.getElementById('comment-form-section').innerHTML = #{comment_form_text.to_json.gsub( '<', '\u003c' )};
 			//--></script>
 		JS
 	else
