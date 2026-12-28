@@ -97,8 +97,8 @@ module TDiary
 			"start server with rack interface (default)"
 		method_option "cgi", type: :string, banner:
 			"start server with cgi interface"
-		method_option "bind", aliases: "b", type: :string, default: "0.0.0.0", banner:
-			"bind to the IP"
+		method_option "bind", aliases: "b", type: :string, banner:
+			"bind to the IP (default: 0.0.0.0, or 127.0.0.1 with --cgi)"
 		method_option "port", aliases: "p", type: :numeric, default: 19292, banner:
 			"use PORT"
 		method_option "log", aliases: "l", type: :string, banner:
@@ -111,7 +111,7 @@ module TDiary
 			if options[:cgi]
 				opts = {
 					daemon: ENV['DAEMON'],
-					bind: options[:bind],
+					bind: options[:bind] || '127.0.0.1',
 					port: options[:port],
 					logger: $stderr,
 					access_log: options[:log] ? File.open(options[:log], 'a') : $stderr
@@ -124,7 +124,7 @@ module TDiary
 				opts = {
 					environment: ENV['RACK_ENV'] || "development",
 					daemonize: false,
-					Host: options[:bind],
+					Host: options[:bind] || '0.0.0.0',
 					Port: options[:port],
 					pid: File.expand_path("tdiary.pid"),
 					config: File.expand_path("config.ru")
