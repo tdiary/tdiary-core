@@ -191,6 +191,9 @@ module TDiary
 			@body = @request.param('body')
 			@name = @conf.to_native( @name )
 			@body = @conf.to_native( @body )
+			# single line fields, like the inputs of the form
+			@name = @name.gsub( /[\r\n]+/, ' ' )
+			@mail = @mail.gsub( /[\r\n]+/, ' ' ) if @mail
 			@comment = Comment::new( @name, @mail, @body )
 
 			dirty = DIRTY_NONE

@@ -41,7 +41,8 @@ module TDiary
 								body,
 								Time::at( headers['Last-Modified'].to_i ) )
 							comment.show = false if headers['Visible'] == 'false'
-							diaries[headers['Date']].add_comment( comment ) if headers['Date']
+							diary = diaries[headers['Date']]
+							diary.add_comment( comment ) if diary
 						end
 					end
 				rescue Errno::ENOENT
@@ -58,12 +59,12 @@ module TDiary
 					diaries.each do |date,diary|
 						diary.each_comment( diary.count_comments( true ) ) do |com|
 							fhc.puts( "Date: #{date}" )
-							fhc.puts( "Name: #{com.name}" )
-							fhc.puts( "Mail: #{com.mail}" )
+							fhc.puts( "Name: #{com.name.to_s.gsub( /[\r\n]+/, ' ' )}" )
+							fhc.puts( "Mail: #{com.mail.to_s.gsub( /[\r\n]+/, ' ' )}" )
 							fhc.puts( "Last-Modified: #{com.date.to_i}" )
 							fhc.puts( "Visible: #{com.visible? ? 'true' : 'false'}" )
 							fhc.puts
-							fhc.puts( com.body.gsub( /\r/, '' ).sub( /\n+\Z/, '' ).gsub( /\n\./, "\n.." ) )
+							fhc.puts( com.body.gsub( /\r/, '' ).sub( /\n+\Z/, '' ).gsub( /^\./, '..' ) )
 							fhc.puts( '.' )
 						end
 					end
