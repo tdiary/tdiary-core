@@ -189,7 +189,7 @@ GEM
       oauth2 (>= 2.0.2, < 3)
       omniauth (~> 2.0)
     pit (0.0.7)
-    power_assert (3.0.1)
+    power_assert (3.1.0)
     prism (1.9.0)
     pstore (0.3.0)
     public_suffix (7.0.5)
@@ -272,7 +272,7 @@ GEM
       twitter-text (>= 2.0)
     tdiary-style-rd (0.0.3)
       rdtool
-    test-unit (3.7.8)
+    test-unit (3.7.9)
       power_assert
     thor (1.5.0)
     timeout (0.6.1)
