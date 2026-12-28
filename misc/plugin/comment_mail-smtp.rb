@@ -30,34 +30,35 @@
 #          SMTP認証が必要な場合のユーザ名とパスワード
 #     @options['comment_mail.authentication']
 #          SMTP認証の方式。:plainや:loginなど(Mail gemに指定できるもの)
+#     @options['comment_mail.starttls']
+#          STARTTLSの使い方。true(必須)、:auto(使えるときだけ)、false(使わない)。
+#          無指定時は、別のホストのSMTPサーバでユーザ名を指定したときにtrue、
+#          それ以外は:auto。
 #
 # Copyright (c) 2015 TADA Tadashi <t@tdtds.jp>
 # You can distribute this file under the GPL2 or any later version.
 #
 def comment_mail(text, to)
-	begin
-		require 'mail'
-		mail = Mail.new(text)
-		mail.delivery_method(:smtp,
-			address: @conf['comment_mail.smtp_host'] || 'localhost',
-			port: @conf['comment_mail.smtp_port'] || 25,
-			authentication: @conf['comment_mail.authentication'],
-			user_name: @conf['comment_mail.user_name'],
-			password: @conf['comment_mail.password']
-		)
-	rescue
-		$stderr.puts $!
-	end
-	begin
-		mail.deliver
-	rescue
-		# retry without verify when SSL error
-		unless mail.delivery_method.settings[:openssl_verify_mode] == 'none'
-			mail.delivery_method(:smtp, openssl_verify_mode: 'none')
-			retry
-		end
-		$stderr.puts $!
-	end
+	require 'mail'
+	host = @conf['comment_mail.smtp_host'] || 'localhost'
+	local = /\A(localhost|127(\.\d+){3}|::1)\z/i =~ host
+	starttls = @conf['comment_mail.starttls']
+	starttls = true if starttls.nil? && @conf['comment_mail.user_name'] && !local
+
+	mail = Mail.new(text)
+	mail.delivery_method(:smtp,
+		address: host,
+		port: @conf['comment_mail.smtp_port'] || 25,
+		authentication: @conf['comment_mail.authentication'],
+		user_name: @conf['comment_mail.user_name'],
+		password: @conf['comment_mail.password'],
+		enable_starttls: starttls,
+		# the server on the same host often has a self-signed certificate
+		openssl_verify_mode: local ? 'none' : nil
+	)
+	mail.deliver
+rescue
+	$stderr.puts $!
 end
 
 add_update_proc do
