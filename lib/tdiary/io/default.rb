@@ -64,7 +64,7 @@ module TDiary
 							fhc.puts( "Last-Modified: #{com.date.to_i}" )
 							fhc.puts( "Visible: #{com.visible? ? 'true' : 'false'}" )
 							fhc.puts
-							fhc.puts( com.body.gsub( /\r/, '' ).sub( /\n+\Z/, '' ).gsub( /^\./, '..' ) )
+							fhc.puts( com.body.gsub( /\r/, '' ).chomp( '' ).gsub( /^\./, '..' ) )
 							fhc.puts( '.' )
 						end
 					end

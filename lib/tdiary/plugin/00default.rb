@@ -699,7 +699,7 @@ def comment_mail_send
 	return if receivers.empty?
 
 	name = comment_mail_mime(@comment.name)[0]
-	body = @comment.body.sub( /[\r\n]+\Z/, '' )
+	body = @comment.body.chomp( '' )
 	mail = @comment.mail
 	mail = @conf.author_mail unless mail =~ %r<\A[0-9a-zA-Z_.!#$%&'*+/=?^`{|}~-]+@[\(\)%!0-9a-zA-Z_$@.&+-,'"*-]+\z>
 	mail = receivers[0] if mail.empty?
