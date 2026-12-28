@@ -271,14 +271,17 @@ def makerss_update
 			elsif /^comment$/ =~ @mode and @conf.show_comment
 				id = "#{date}c%02d" % diary.count_comments( true )
 				set(db, id, RDFSection::new( id, @comment.date, @comment ))
-			elsif /^showcomment$/ =~ @mode
+			end
+
+			if /\A(append|replace|showcomment)\z/ =~ @mode
 				index = 0
 				diary.each_comment do |comment|
 					index += 1
 					id = "#{date}c%02d" % index
-					if !get(db, id) and (@conf.show_comment and comment.visible? and /^(TrackBack|Pingback)$/i !~ comment.name) then
+					shown = (diary.visible? and @conf.show_comment and comment.visible? and /^(TrackBack|Pingback)$/i !~ comment.name)
+					if !get(db, id) and shown then
 						set(db, id, RDFSection::new( id, comment.date, comment ))
-					elsif get(db, id) and !(@conf.show_comment and comment.visible? and /^(TrackBack|Pingback)$/i !~ comment.name)
+					elsif get(db, id) and !shown
 						db.delete(id)
 					end
 				end
@@ -438,7 +441,8 @@ def makerss_footer
 end
 
 add_update_proc do
-	makerss_update unless @cgi.params['makerss_update'][0] == 'false'
+	diary = @diaries[@date.strftime( '%Y%m%d' )]
+	makerss_update if @cgi.params['makerss_update'][0] != 'false' or (diary and !diary.visible?)
 end
 
 add_header_proc {

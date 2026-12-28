@@ -59,8 +59,8 @@ def recent_comment3(ob_max = 'OBSOLUTE' ,sep = 'OBSOLUTE',ob_date_format = 'OBSO
 		db['comments'].each do |c|
 			break if c.nil? || idx >= @conf['recent_comment3.max']
 
-			comment, date, serial = c
-			next if excepts.include?(comment.name) || !comment.visible?
+			comment, date, serial, hidden = c
+			next if hidden || excepts.include?(comment.name) || !comment.visible?
 
 			a = h( @index ) + anchor("#{date.strftime('%Y%m%d')}#c#{'%02d' % serial}")
 			# XXX handling Encoding::CompatibilityError
@@ -93,8 +93,9 @@ def recent_comment3(ob_max = 'OBSOLUTE' ,sep = 'OBSOLUTE',ob_date_format = 'OBSO
 		else
 			tree_order.each do |entry_date|
 				a_entry = @index + anchor(entry_date)
-				diary = DiaryContainer::find_by_day(@conf, entry_date)
-				title = diary.diaries[entry_date].title.gsub( /<[^>]*>/, '' ) if diary
+				diary = DiaryContainer::find_by_day(@conf, entry_date).diaries[entry_date]
+				next unless diary and diary.visible?
+				title = diary.title.gsub( /<[^>]*>/, '' )
 
 				if title.nil? || title.length == 0 || title.strip.delete('　').delete(' ').length == 0 then
 					date = Time.parse(entry_date)
@@ -140,6 +141,14 @@ add_update_proc do
 			db['comments'] = Array.new( size ) unless db.root?('comments')
 			if db['comments'][0].nil? or comment != db['comments'][0][0]
 				db['comments'].unshift([comment, @date, serial]).pop
+			end
+		end
+	elsif /\A(append|replace)\z/ =~ @mode
+		PStore.new(cache).transaction do |db|
+			break unless db.root?('comments')
+
+			db['comments'].compact.each do |c|
+				c[3] = !@diaries[date].visible? if c[1].strftime('%Y%m%d') == date
 			end
 		end
 	elsif @mode == 'showcomment'
