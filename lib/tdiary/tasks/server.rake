@@ -22,7 +22,7 @@ task :server do
 
   opts = {
     :daemon => ENV['DAEMON'],
-    :bind   => ENV['BIND'] || '0.0.0.0',
+    :bind   => ENV['BIND'] || '127.0.0.1',
     :port   => ENV['PORT'] || 19292,
     :logger => $stderr,
     :access_log => $stderr,
