@@ -66,7 +66,7 @@ describe("preview.js", function() {
     expect(container.css('display')).toEqual('flex');
     expect(container.children('div.day').length).toEqual(2);
     expect(container.children().first().find('h2').text()).toEqual('rendered');
-    expect(container.children().last()).toHaveClass('update');
+    expect(container.children().last()[0]).toHaveClass('update');
     expect(win.fetch).toHaveBeenCalledTimes(1);
   });
 
