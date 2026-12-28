@@ -1,5 +1,5 @@
 <%%=navi%>
-<h1><%=h @conf.html_title %>(<%%=h navi_preference%>) - <%%=h conf_label( <%=@key.dump%> )%><%%=help( <%=@key.dump%> + '.rb' )%></h1>
+<h1><%=h @conf.html_title %>(<%%=h navi_preference%>) - <%%=h conf_label( <%=@key.dump.gsub( /%/, '\\\\045' )%> )%><%%=help( <%=@key.dump.gsub( /%/, '\\\\045' )%> + '.rb' )%></h1>
 <%%= old_ruby_alert %>
 <div class="sidebar">
 	<%% each_conf_genre do |genre|%>
@@ -18,6 +18,6 @@
 	<input type="hidden" name="conf" value="<%=h @key%>">
 	<%=@csrf_protection%>
 	<div class="saveconf"><input class="saveconf" type="submit" name="saveconf" value="OK"></div>
-	<%%=conf_proc( <%=@key.dump%> )%>
+	<%%=conf_proc( <%=@key.dump.gsub( /%/, '\\\\045' )%> )%>
 	<div class="saveconf"><input class="saveconf" type="submit" name="saveconf" value="OK"></div>
 </div></form>
