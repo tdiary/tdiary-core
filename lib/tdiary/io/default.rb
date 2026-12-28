@@ -195,16 +195,14 @@ module TDiary
 					end
 
 					if diaries.empty?
+						# before unlocking, or it could drop what the next writer stores
+						store_parser_cache(date, nil, nil)
 						begin
 							if fh then
 								fh.close
 								fh = nil
 							end
 							File::delete( @dfile )
-						rescue Errno::ENOENT
-						end
-						begin
-							store_parser_cache(date, nil, nil)
 						rescue Errno::ENOENT
 						end
 					end
@@ -221,7 +219,7 @@ module TDiary
 			def calendar
 				calendar = {}
 				Dir["#{@data_path}????/??????.td2"].sort.each do |file|
-					if file =~ /(\d{4})(\d{2})\.td2$/
+					if file =~ /(\d{4})(\d{2})\.td2$/ and not File.zero?( file )
 						calendar[$1] = [] unless calendar[$1]
 						calendar[$1] << $2
 					end

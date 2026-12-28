@@ -57,6 +57,7 @@ module TDiary
 
 		def store_parser_cache(date, obj, key = nil)
 			return nil if @tdiary.ignore_parser_cache
+			return clear_parser_cache(date) unless obj
 
 			file = date.strftime("#{cache_path}/%Y%m.parser")
 			begin
